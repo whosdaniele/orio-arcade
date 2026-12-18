@@ -14,8 +14,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="config.js"></script>
-<script src="shim.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -546,7 +544,6 @@ body[data-view=end] .cols .box{background:var(--glass);-webkit-backdrop-filter:b
  <nav aria-label="Sezioni">
   <button data-v="home" aria-current="true"><span>🛍️</span>Lo store</button>
   <button data-v="free" id="tabFree" class="hidden"><span>💬</span>Simulazione libera</button>
-  <button data-v="lb"><span>🏆</span>Classifica</button>
   <button data-v="kb"><span>📘</span>Prontuario</button>
  </nav>
  <div id="dset"></div>
@@ -665,7 +662,7 @@ let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
 saved.best=saved.best||{};saved.alias=saved.alias||"";
 const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(saved))}catch(e){}};
 let st={view:"home"};
-let db=null,uid=null,sample=null,lbRows=[];
+let sample=null;
 const MAX=S.length*15,TLIM=30;
 const total=()=>Object.values(saved.best).reduce((a,b)=>a+Math.max(0,b),0);
 const done=()=>Object.keys(saved.best).length;
@@ -681,7 +678,6 @@ const isAct=t=>/^\(.*\)$/.test(t.trim());
 
 const ui={menu:false,panelMin:false};
 function dset(){const d=$("#dset");if(!d||document.activeElement?.id==="alias")return;d.innerHTML=`<div class="stats"><div><b>${total()}</b><span>punti su ${MAX}</span></div><div><b>${done()}/${S.length}</b><span>serviti</span></div><div><b class="rk">${rank(total())}</b><span>grado</span></div></div>
- <div class="namebox"><label for="alias">Nome in classifica</label><input id="alias" maxlength="24" placeholder="Es. Giada, negozio Centro" autocomplete="off" value="${esc(saved.alias)}"></div>
  <label class="sw"><input type="checkbox" id="timed" ${saved.timed?"checked":""}> <span>Ritmo da negozio: ${TLIM} secondi per rispondere</span></label>
  <label class="sw"><input type="checkbox" id="sound" ${saved.sound!==false?"checked":""}> <span>Suoni</span></label>`}
 function menu(o){ui.menu=o;document.body.classList.toggle("menu-open",o);const d=$("#drawer");o?d.removeAttribute("inert"):d.setAttribute("inert","");$("#menuBtn").setAttribute("aria-expanded",o);if(o){dset();d.querySelector("nav button")?.focus()}}
@@ -718,7 +714,6 @@ function vHome(){
   <div class="htxt"><div><h1 class="hlogo"><img src="${LOGO3D}" alt="Orio Arcade+" width="1000" height="133"></h1><p>Oggi in negozio ci sei tu. Quindici clienti provano i dispositivi ai tavoli, ognuno con il suo carattere e un bisogno da scoprire. Segui le cinque fasi APPLE e trova la soluzione giusta, con AppleCare+ dentro.</p></div>
    <div class="r"><div class="stats"><div><b>${total()}</b><span>punti su ${MAX}</span></div><div><b>${done()}/${S.length}</b><span>clienti serviti</span></div><div><b style="font-size:20px;line-height:1.3">${rank(total())}</b><span>il tuo grado</span></div></div>
    <div class="namebox"><span>Il tuo personaggio</span><span class="pickme">${ME_H.map((h,i)=>`<button data-me="${i}" aria-pressed="${(saved.me|0)===i}" aria-label="Stile ${i+1}">${fig({st:h[0],hr:h[1],sh:"#1f74d6"},0,{legs:false,staff:true})}</button>`).join("")}</span></div>
-   <div class="namebox"><label for="alias">Nome in classifica</label><input id="alias" maxlength="24" placeholder="Es. Giada, negozio Centro" autocomplete="off" value="${esc(saved.alias)}"></div>
    <button class="acc" data-sc="${nx.id}">Apri il negozio: servi ${esc(nx.nome)} →</button></div></div>
   <div class="hstage">${STORE}<div class="queue" aria-hidden="true">${q.slice(0,4).map((s,i)=>`<span class="q${i}">${fig(s.av,saved.best[s.id]>=13?1:0,{legs:false,hold:holdOf(s.prod),cls:"idle"})}</span>`).join("")}<span class="qme">${fig(meAv(),1,{legs:false,staff:true})}</span></div>${FRONT("")}</div>
  </section>
@@ -895,23 +890,7 @@ function vKb(){
  </div>`;
 }
 
-/* ---------- Classifica ---------- */
-function vLb(){
- const local=[{alias:saved.alias||"Tu",punti:total(),fatti:done(),me:1}];
- const rows=(db&&lbRows.length?lbRows:local).slice().sort((a,b)=>b.punti-a.punti||b.fatti-a.fatti).slice(0,30);
- return`<h2>Classifica del team</h2>
- <p class="lead">${db?"La classifica è condivisa con tutto il team: conta la somma dei migliori risultati su ogni cliente (massimo "+MAX+"). Il nome che vedi è quello scelto da ciascuno in alto.":"La classifica condivisa non è attiva: vedi solo il tuo punteggio, salvato su questo dispositivo."}</p>
- ${!saved.alias&&db?`<p class="note">Scrivi il tuo nome in alto per comparire con il tuo nome.</p>`:""}
- <div class="lb">${rows.length?rows.map((r,i)=>`<div class="${r.me?"me":""}"><b>${i+1}</b><span><strong></strong><br><span class="note">${r.fatti}/${S.length} clienti · ${rank(r.punti)}</span></span><b>${r.punti}</b></div>`).join(""):`<p>Nessun punteggio ancora. Gioca il primo cliente!</p>`}</div>`;
-}
-function fillLbNames(){
- const rows=(db&&lbRows.length?lbRows:[{alias:saved.alias||"Tu"}]).slice().sort((a,b)=>b.punti-a.punti||b.fatti-a.fatti).slice(0,30);
- document.querySelectorAll(".lb strong").forEach((el,i)=>el.textContent=rows[i]?.alias||"Venditore");
-}
-async function pushScore(){
- if(!db||!uid)return;
- try{await db.doc("classifica/"+uid).set({alias:(saved.alias||"Venditore").slice(0,24),punti:total(),fatti:done(),t:Date.now()})}catch(e){}
-}
+function pushScore(){}
 
 
 /* ---------- Simulazione libera ---------- */
@@ -1050,8 +1029,7 @@ function render(){
  const use3d=st.view==="home"&&window.OA_3D_READY&&window.OA_3D;
  v.hidden=!!use3d;window.OA_3D?.show(!!use3d);if(use3d){window.OA_3D.refresh();return}
  document.body.dataset.view=(st.view==="home"&&shot("overview","0"))||((st.view==="play"||st.view==="end")&&st.id&&shot(st.id,"1"))?st.view:"page";
- v.innerHTML=st.view==="play"?vPlay():st.view==="end"?vEnd():st.view==="kb"?vKb():st.view==="lb"?vLb():st.view==="free"?vFree():vHome();
- if(st.view==="lb")fillLbNames();
+ v.innerHTML=st.view==="play"?vPlay():st.view==="end"?vEnd():st.view==="kb"?vKb():st.view==="free"?vFree():vHome();
  if(st.view==="free"&&st.free)drawFree();
  if(st.view==="play")typewrite();
  if(ui.menu)dset();
@@ -1082,7 +1060,6 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{if(e.target.id==="timed"){saved.timed=e.target.checked;persist()}if(e.target.id==="sound"){saved.sound=e.target.checked;persist();if(saved.sound)sfx.click()}});
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="fform")sendFree($("#fmsg").value)});
 let at;
-document.addEventListener("input",e=>{if(e.target.id==="alias"){saved.alias=e.target.value.trim();persist();clearTimeout(at);at=setTimeout(pushScore,900)}});
 document.getElementById("scrim").addEventListener("click",()=>menu(false));
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){if(ui.menu){menu(false);$("#menuBtn").focus();return}if(st.view==="home"&&st.table){st.table=null;render();return}}
@@ -1107,11 +1084,6 @@ opening();
  try{
   const c=window.claude;if(!c?.use)return;
   c.use("sample").then(sm=>{if(sm){sample=sm;$("#tabFree").classList.remove("hidden");window.OA.onSample?.()}}).catch(()=>{});
-  const [d,u]=await Promise.all([c.use("db"),c.use("user")]);
-  if(!d||!u)return;
-  uid=await u.id();if(!uid)return;db=d;
-  db.collection("classifica").onSnapshot(sn=>{lbRows=sn.docs.map(x=>{const v=x.data()||{};return{alias:String(v.alias||"Venditore").slice(0,24),punti:Math.max(0,Math.min(MAX,Number(v.punti)||0)),fatti:Math.max(0,Math.min(S.length,Number(v.fatti)||0)),me:x.id===uid}});if(st.view==="lb")render()},()=>{});
-  if(done())pushScore();
  }catch(e){}
 })();
 
