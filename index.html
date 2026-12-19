@@ -938,7 +938,7 @@ function vStore(){
   <p> Ai tavoli i clienti provano i dispositivi: scegli un tavolo, avvicinati a un cliente e segui le cinque fasi APPLE per trovare la soluzione giusta, con AppleCare+ dentro.</p>
   <div class="mini"><span><b>${total()}</b> punti su ${MAX}</span><span><b>${done()}/${S.length}</b> clienti aiutati</span><span>${rank(total())}</span></div>
   <div class="row"><button class="soft" data-v="kb">Fasi e leve</button><button class="soft" data-pickopen="1">Il tuo personaggio</button></div></div>`}
- ${sel?`<div class="sheet glass ${ui.lastT!==sel?"anim":""}" id="tpanel" role="region" aria-label="${TBL[sel].n}"><div class="grab" aria-hidden="true"></div><div class="shead"><div><h2>${TBL[sel].n}</h2><p>Chi vuoi aiutare? Se è la prima volta, parti da Base.</p></div><button class="x" data-table="${sel}" aria-label="Chiudi">×</button></div><div class="roster">${list.map(card).join("")}</div></div>`:`<div class="glass hint" id="tpanel">Tocca un tavolo: il tuo personaggio ci va e ti presenta i clienti</div>`}${pickHtml()}`;
+ ${sel?`<div class="sheet glass ${ui.lastT!==sel?"anim":""}" id="tpanel" role="region" aria-label="${TBL[sel].n}"><div class="grab" aria-hidden="true"></div><div class="shead"><div><h2>${TBL[sel].n}</h2><p>Chi vuoi aiutare?</p></div><button class="x" data-table="${sel}" aria-label="Chiudi">×</button></div><div class="roster">${list.map(card).join("")}</div></div>`:`<div class="glass hint" id="tpanel">Tocca un tavolo: il tuo personaggio ci va e ti presenta i clienti</div>`}${pickHtml()}`;
 }
 function vHome(){
  if(shot("overview","0"))return vStore();
