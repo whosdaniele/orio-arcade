@@ -770,6 +770,11 @@ body .stage .hot:hover .tag2,body .stage .hot.on .tag2,body[data-view] .stage .h
 @keyframes confgone{to{visibility:hidden;opacity:0}}
 .conf{animation:confgone .01s 3.8s forwards;z-index:5}
 .conf i{animation-name:fall2!important}
+
+/* testo del dialogo che entra morbido */
+@keyframes pbodyin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel .pbody>*{animation:pbodyin .38s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion:reduce){.panel .pbody>*{animation:none}}
 </style>
 </head>
 <body>
@@ -984,7 +989,7 @@ const nodeCount=s=>Object.keys(s.nodes).length;
 const seenOf=id=>(saved.seen&&saved.seen[id])||[];
 function markSeen(id,node){saved.seen=saved.seen||{};const a=saved.seen[id]||(saved.seen[id]=[]);if(!a.includes(node)){a.push(node);persist()}}
 function enterNode(node){st.node=node;st.step=sc().nodes[node].f;st.ord=shuffle([0,1,2]);st.pick=null;markSeen(st.id,node)}
-function startSc(id){ui.lastImg=null;st={view:"play",id,node:"a",step:0,pts:0,trust:50,path:[],ord:[0,1,2],pick:null,combo:0};enterNode("a");render();scrollTo({top:0});startTimer()}
+function startSc(id){try{preloadSc(id)}catch(e){}ui.lastImg=null;st={view:"play",id,node:"a",step:0,pts:0,trust:50,path:[],ord:[0,1,2],pick:null,combo:0};enterNode("a");render();scrollTo({top:0});startTimer()}
 function logHtml(s){
  let h="";for(const e of st.path){const k=nodeOf(s,e.n),o=optOf(k,e.i);h+=`<p class="t">${FASI[k.f].k} · ${FASI[k.f].n}${k.e?` · <span class="evt-t">${esc(k.e)}</span>`:""}</p><p><b>${esc(s.nome)}:</b> ${esc(k.c)}</p><p><b>Tu:</b> ${esc(o.t)}</p><p><b>${esc(s.nome)}:</b> ${esc(o.r)}</p>`}
  return h?`<details class="log"><summary>Rileggi il dialogo</summary><div class="lg">${h}</div></details>`:"";
@@ -1327,7 +1332,27 @@ function addBlink(){
  const im=document.createElement("img");im.className="blink";im.alt="";im.src=b;im.setAttribute("aria-hidden","true");
  bg.after(im);
 }
+/* ---------- dissolvenza tra le scene ---------- */
+function sceneKey(){const v=$("#view");const b=v&&v.querySelector("#scene img.bg:not(.fadeout), .stage img.bg:not(.fadeout), .stage .frame img");return (document.body.dataset.view||"")+"|"+st.view+"|"+(st.id||"")+"|"+(st.view==="play"?"":(b?b.currentSrc||b.src:""))}
 function render(){
+ const v=$("#view");
+ if(RM||!v||v.hidden||!ui.xfOk){renderNow();ui.xfOk=true;return}
+ const k0=sceneKey(),r=v.getBoundingClientRect();
+ const old=v.cloneNode(true);
+ renderNow();
+ if(v.hidden||sceneKey()===k0)return;
+ document.querySelectorAll(".xfade").forEach(e=>e.remove());
+ old.removeAttribute("id");old.className="xfade";old.setAttribute("aria-hidden","true");old.inert=true;
+ old.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${Math.min(r.height,innerHeight-r.top+40)}px;overflow:hidden;z-index:40;pointer-events:none;transition:opacity .45s cubic-bezier(.4,0,.2,1)`;
+ old.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
+ old.querySelectorAll(".conf,.burst,.combo").forEach(e=>e.remove());
+ v.after(old);
+ const ims=[...v.querySelectorAll(".stage img")].slice(0,4).map(i=>i.decode?i.decode().catch(()=>0):0);
+ let done=false;const go=()=>{if(done)return;done=true;requestAnimationFrame(()=>{old.style.opacity="0";setTimeout(()=>old.remove(),500)})};
+ Promise.all(ims).then(go);setTimeout(go,650);
+}
+function preloadSc(id){Object.entries(IMG).forEach(([k,u])=>{if(k===id||k.startsWith(id+"_")||k.startsWith(id)){(Array.isArray(u)?u:Object.values(u||{})).flat().forEach(x=>{if(typeof x==="string"&&x.startsWith("img/")){const i=new Image();i.decoding="async";i.src=x}})}})}
+function renderNow(){
  setNav(st.view==="play"||st.view==="end"?"home":st.view);
  const v=$("#view");
  const use3d=st.view==="home"&&window.OA_3D_READY&&window.OA_3D;
