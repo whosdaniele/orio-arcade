@@ -711,6 +711,59 @@ html,body{color:var(--ink);background:#f4f1ec}
 @media (orientation:landscape) and (max-height:560px){body[data-view=home] .intro p{display:none}.intro{width:min(390px,48vw)}}
 @media (orientation:landscape) and (max-height:560px){.intro .x{top:8px;right:8px;width:30px;height:30px}.intro .ititle{margin-right:36px}.intro p{margin-top:2px}}
 /* ---------- fine leggibilità ---------- */
+
+/* ---------- interfaccia organica ---------- */
+:root{--edge:rgba(92,60,30,.20);--edge2:rgba(92,60,30,.32);--wood-ink:#3a2a1c;--glassw:rgba(255,247,234,.80);--glassw2:rgba(255,251,244,.86)}
+/* pannelli: vetro caldo smerigliato che lascia intravedere lo store */
+.glass{background:var(--glassw)!important;-webkit-backdrop-filter:blur(22px) saturate(1.35)!important;backdrop-filter:blur(22px) saturate(1.35)!important;border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 22px 48px -14px rgba(70,40,15,.45),0 3px 10px rgba(70,40,15,.14)!important;color:#22190f}
+.panel.glass,.sheet.glass{border-bottom:1px solid rgba(255,255,255,.55)!important}
+.panel .phead{background:linear-gradient(180deg,rgba(214,170,118,.30),rgba(214,170,118,0))!important;border-bottom:1px solid var(--edge)!important}
+/* scena dietro il pannello: lo store continua, sfocato, invece del fondo bianco */
+.stage.play{background:#c9a77f}
+.stage.play::before{content:"";position:absolute;inset:-60px;background:var(--scene,none) 30% 40%/cover no-repeat;filter:blur(30px) saturate(1.15) brightness(.92);z-index:0;pointer-events:none}
+.stage.play img{z-index:1}
+/* fumetti, risposte e schede: carta calda con bordi morbidi */
+.say{background:rgba(255,255,255,.88)!important;border:1px solid var(--edge)!important;box-shadow:0 2px 0 rgba(92,60,30,.10),0 10px 24px -12px rgba(70,40,15,.35)!important;border-radius:20px!important}
+.panel .opt{background:rgba(255,255,255,.80)!important;border:1px solid var(--edge2)!important;box-shadow:0 2px 0 rgba(92,60,30,.14)!important;border-radius:18px!important;color:#22190f!important}
+.panel .opt:hover,.panel .opt:focus-visible{background:#fff7e2!important;border-color:rgba(160,100,40,.55)!important;box-shadow:0 2px 0 rgba(92,60,30,.18),0 0 0 3px rgba(242,205,55,.45)!important}
+.panel .opt b{border:0!important;border-radius:9px!important;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.fb{background:rgba(255,255,255,.84)!important;border:1px solid var(--edge2)!important;box-shadow:0 10px 26px -14px rgba(70,40,15,.4)!important;border-radius:20px!important}
+.ch{border:1px solid var(--edge2)!important;box-shadow:0 2px 0 rgba(92,60,30,.12),0 14px 28px -16px rgba(70,40,15,.45)!important;border-radius:20px!important;background:rgba(255,255,255,.88)!important}
+/* barra delle fasi e punti: legno scuro invece del nero */
+.pill{background:rgba(58,38,22,.86)!important;border:1px solid rgba(255,255,255,.12);border-radius:14px!important}
+.apple li{border:0!important;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+/* bottoni: mattoncino morbido */
+.acc{border:0!important;box-shadow:0 4px 0 #8a1206,0 10px 20px -8px rgba(138,18,6,.6)!important;border-radius:14px!important}
+.acc:active{box-shadow:0 1px 0 #8a1206!important}
+.soft{border:0!important;box-shadow:0 4px 0 #b8941c,0 10px 18px -10px rgba(120,90,10,.6)!important;border-radius:14px!important}
+.ghost{border:1px solid var(--edge2)!important;box-shadow:0 3px 0 rgba(92,60,30,.18)!important;border-radius:14px!important}
+.acc::before,.soft::before{filter:none}
+.top .fab{border:0!important;box-shadow:0 4px 0 #b8941c,0 10px 22px -10px rgba(70,40,15,.55)!important}
+.top .fab.logo{box-shadow:0 4px 0 #003a85,0 10px 22px -10px rgba(0,40,100,.55)!important}
+.x{background:rgba(255,236,190,.9)!important;border:1px solid var(--edge)!important}
+/* cartellini dei tavoli */
+.stage .hot .tag2{border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.28),0 12px 24px -10px rgba(40,20,5,.6)!important;border-radius:16px!important}
+/* menu laterale */
+.drawer{border-left:0!important;background:rgba(255,247,234,.9)!important;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.drawer nav button[aria-current=true]{border:0!important;box-shadow:0 3px 0 #b8941c}
+/* pagine (prontuario, album): lo store sfocato fa da sfondo */
+body[data-view=page]{background:#e8d9c2}
+body[data-view=page]::before{content:"";position:fixed;inset:-60px;background:url(img/overview_0.webp?v=2) center/cover;filter:blur(34px) saturate(1.1);opacity:.55;z-index:-1;pointer-events:none}
+.box,.cols>div{background:rgba(255,251,244,.82)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 18px 40px -18px rgba(70,40,15,.45)!important;border-radius:22px!important}
+/* scelta del personaggio */
+.pickgrid button{background:rgba(255,255,255,.8);border:1px solid var(--edge2)}
+/* ---------- fine interfaccia organica ---------- */
+/* ---------- cartellini discreti ---------- */
+.stage .hot .tag2,body[data-view=home] .stage .hot .tag2{background:rgba(44,30,20,.55)!important;color:#fff!important;-webkit-backdrop-filter:blur(10px) saturate(1.3)!important;backdrop-filter:blur(10px) saturate(1.3)!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:0 4px 14px -4px rgba(30,15,5,.45)!important;border-radius:999px!important;padding:4px 10px 4px 8px!important;display:flex!important;align-items:center;gap:6px;white-space:nowrap!important;max-width:none!important;line-height:1.1;transition:background .25s,transform .25s}
+.stage .hot .tag2::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc);box-shadow:0 0 0 2px rgba(255,255,255,.85);flex:none}
+.stage .hot .tag2 b,body[data-view=home] .stage .hot .tag2 b{font:600 12.5px Outfit,sans-serif!important}
+.stage .hot .tag2 b span,body[data-view=home] .stage .hot .tag2 b span{display:none!important}
+.stage .hot .tag2>span,body[data-view=home] .stage .hot .tag2>span{display:inline!important;font-size:11px!important;font-weight:600;opacity:.8!important}
+.stage .hot .tag2>span .cnt{display:inline}
+body .stage .hot:hover .tag2,body .stage .hot.on .tag2,body[data-view] .stage .hot:hover .tag2,body[data-view] .stage .hot.on .tag2{background:rgba(255,255,255,.94)!important;color:#2a1d14!important}
+@media (min-width:1200px){.stage .hot .tag2 b,body[data-view=home] .stage .hot .tag2 b{font-size:14px!important}.stage .hot .tag2>span,body[data-view=home] .stage .hot .tag2>span{font-size:12px!important}}
+.hot .halo{opacity:.55}
+/* ---------- fine cartellini discreti ---------- */
 </style>
 </head>
 <body>
@@ -880,7 +933,7 @@ function vStore(){
  const order={Base:0,Medio:1,Esperto:2};
  const sel=st.table,list=sel?S.filter(s=>tableOf(s.prod)===sel).sort((a,b)=>order[a.liv]-order[b.liv]):[];
  return`<section class="stage" id="stage"><div class="frame"><picture>${shot("overview","v")?`<source media="(orientation:portrait) and (max-width:1100px)" srcset="${shot("overview","v")}">`:""}<img class="bg" src="${shot("overview","0")}" alt="Lo store visto dall'alto, con quattro tavoli: iPhone, Mac, iPad, Apple Watch e AirPods" width="1280" height="720"></picture>${meSprite()}
-   ${Object.entries(TBL).map(([k,t])=>{const cs=S.filter(s=>tableOf(s.prod)===k),dn=cs.filter(s=>saved.best[s.id]!=null).length;return`<button class="hot ${sel===k?"on":""}" data-table="${k}" style="--x:${t.x};--y:${t.y+7};--xv:${t.xv};--yv:${t.yv}" data-side="${t.x>50?"r":"l"}" aria-pressed="${sel===k}" aria-label="${t.n}, ${cs.length} ${cs.length===1?"cliente":"clienti"}, ${dn} serviti"><i class="halo" aria-hidden="true"></i><span class="tag2"><b>${t.n.replace("Tavolo ","<span>Tavolo </span>")}</b><span>${cs.length} ${cs.length===1?"cliente":"clienti"} · ${dn}/${cs.length} serviti</span></span></button>`}).join("")}</div></section>
+   ${Object.entries(TBL).map(([k,t])=>{const cs=S.filter(s=>tableOf(s.prod)===k),dn=cs.filter(s=>saved.best[s.id]!=null).length;return`<button class="hot ${sel===k?"on":""}" data-table="${k}" style="--x:${t.x};--y:${t.y+7};--xv:${t.xv};--yv:${t.yv}" data-side="${t.x>50?"r":"l"}" aria-pressed="${sel===k}" aria-label="${t.n}, ${cs.length} ${cs.length===1?"cliente":"clienti"}, ${dn} serviti"><i class="halo" aria-hidden="true"></i><span class="tag2"><b>${t.n.replace("Tavolo ","<span>Tavolo </span>")}</b><span>${dn}/${cs.length}</span></span></button>`}).join("")}</div></section>
  ${saved.introOff?`<button class="glass chipbtn" id="introOpen">Come si gioca</button>`:`<div class="glass intro" id="intro"><button class="x" id="introX" aria-label="Chiudi il benvenuto">×</button><h1 class="ititle">Benvenuto in negozio</h1>
   <p> Ai tavoli i clienti provano i dispositivi: scegli un tavolo, avvicinati a un cliente e segui le cinque fasi APPLE per trovare la soluzione giusta, con AppleCare+ dentro.</p>
   <div class="mini"><span><b>${total()}</b> punti su ${MAX}</span><span><b>${done()}/${S.length}</b> clienti serviti</span><span>${rank(total())}</span></div>
@@ -957,7 +1010,7 @@ function vPlay(){
  }
  const ctx=`<p class="ctx">${esc(s.nome)}${s.eta?`, ${s.eta} anni`:""} · ${esc(s.ruolo)} · ${esc(s.prod)}. ${esc(s.ctx)}</p>`;
  const cur=shot(s.id,mk),prev=ui.lastImg&&ui.lastImg!==cur?ui.lastImg:null;ui.lastImg=cur;
- if(photo)return`<section class="stage play" id="scene">${prev?`<img class="bg fadeout" src="${prev}" alt="" aria-hidden="true">`:""}<img class="bg" src="${cur}" alt="${esc(s.nome)} al ${esc(TBL[tableOf(s.prod)].n.toLowerCase())}" width="1280" height="720"></section>
+ if(photo)return`<section class="stage play" id="scene" style="--scene:url('${cur}')">${prev?`<img class="bg fadeout" src="${prev}" alt="" aria-hidden="true">`:""}<img class="bg" src="${cur}" alt="${esc(s.nome)} al ${esc(TBL[tableOf(s.prod)].n.toLowerCase())}" width="1280" height="720"></section>
  <aside class="panel glass ${ui.panelMin?"min":""}" id="panel" aria-label="Dialogo">
   <div class="phead">${hud("back",chips(doneF,k.f),st.trust,st.pts)}<button class="x tog" id="panelT" aria-expanded="${!ui.panelMin}" aria-label="${ui.panelMin?"Mostra il dialogo":"Abbassa il dialogo per guardare la scena"}">${ui.panelMin?"▴":"▾"}</button></div>
   <div class="pbody"><div class="phase">${f.k} · ${f.n}</div>
