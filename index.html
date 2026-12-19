@@ -764,6 +764,12 @@ body .stage .hot:hover .tag2,body .stage .hot.on .tag2,body[data-view] .stage .h
 @media (min-width:1200px){.stage .hot .tag2 b,body[data-view=home] .stage .hot .tag2 b{font-size:14px!important}.stage .hot .tag2>span,body[data-view=home] .stage .hot .tag2>span{font-size:12px!important}}
 .hot .halo{opacity:.55}
 /* ---------- fine cartellini discreti ---------- */
+
+/* coriandoli: spariscono sempre a fine caduta */
+@keyframes fall2{0%{transform:translateY(0) rotate(0);opacity:1}80%{opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes confgone{to{visibility:hidden;opacity:0}}
+.conf{animation:confgone .01s 3.8s forwards;z-index:5}
+.conf i{animation-name:fall2!important}
 </style>
 </head>
 <body>
