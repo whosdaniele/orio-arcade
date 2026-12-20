@@ -777,6 +777,14 @@ body .stage .hot:hover .tag2,body .stage .hot.on .tag2,body[data-view] .stage .h
 @keyframes pbodyin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .panel .pbody>*{animation:pbodyin .38s cubic-bezier(.2,.7,.2,1) both}
 @media (prefers-reduced-motion:reduce){.panel .pbody>*{animation:none}}
+
+/* ---------- rifinitura controllo visivo ---------- */
+.stats .rk{overflow-wrap:normal!important;word-break:keep-all;hyphens:none;font-size:clamp(11px,3.1vw,14px)!important;letter-spacing:-.01em}
+.stage.endst{height:100%!important;bottom:0!important}.endst img.bg{width:100%!important;height:100%!important;object-fit:cover;object-position:50% 32%}
+body:has(#tpanel) #intro,body:has(#tpanel) #introOpen,body:has(#tpanel) .hint{display:none!important}
+.stage .frame.zin .hot:not(.on){opacity:0!important;pointer-events:none;transition:opacity .3s}
+@media (max-width:600px){.pickgrid{display:flex!important;flex-wrap:wrap;justify-content:center}.pickgrid button{flex:0 0 calc(25% - 8px)}}
+/* ---------- fine rifinitura controllo visivo ---------- */
 </style>
 </head>
 <body>
