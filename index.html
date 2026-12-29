@@ -915,19 +915,23 @@ const FRONT=(prod)=>`<div class="tbl" aria-hidden="true"><svg viewBox="0 0 1000 
 /* ---------- Stato ---------- */
 const LS="bancoprova.v2";
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+if(!isObj(saved))saved={};for(const k of["best","album","seen"])if(!isObj(saved[k]))delete saved[k];
 saved.best=saved.best||{};saved.album=saved.album||Object.fromEntries(Object.entries(saved.best).filter(([k,v])=>v>=13).map(([k])=>[k,1]));saved.alias=saved.alias||"";
 const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(saved))}catch(e){}};
 let st={view:"home"};
 let sample=null;
 const MAX=S.length*15,TLIM=30;
-const total=()=>Object.values(saved.best).reduce((a,b)=>a+Math.max(0,b),0);
-const done=()=>Object.keys(saved.best).length;
+/* si contano solo i clienti presenti nel gioco: nei salvataggi possono restarne di vecchi */
+const total=()=>S.reduce((a,s)=>a+Math.max(0,saved.best[s.id]||0),0);
+const done=()=>S.filter(s=>saved.best[s.id]!=null).length;
+const albumN=()=>S.filter(s=>saved.album[s.id]).length;
 const rank=p=>(p=p/MAX)>=.88?"Maestro dell'attach":p>=.62?"Specialista":p>=.3?"Consulente":"Apprendista";
 const starsN=p=>p>=13?3:p>=8?2:p>=4?1:0;
 const stars=n=>`<span class="stars" aria-label="${n} stelle su 3">${"★".repeat(n)}<i>${"★".repeat(3-n)}</i></span>`;
 function stats(){}
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
-const TO={t:"(Resti in silenzio e cerchi la risposta.)",p:0,l:"Ritmo da negozio",r:"(Si guarda intorno, spazientito.)",f:"In negozio il silenzio pesa: il cliente si sente solo. Con il prontuario in testa le risposte arrivano naturali."};
+const TO={t:"(Resti in silenzio e cerchi la risposta.)",p:0,l:"Ritmo da negozio",r:"(Si guarda intorno con impazienza.)",f:"In negozio il silenzio pesa: il cliente si sente solo. Con il prontuario in testa le risposte arrivano naturali."};
 const opt=(k,i)=>i<0?TO:k.o[i];
 const sc=()=>S.find(x=>x.id===st.id);
 const isAct=t=>/^\(.*\)$/.test(t.trim());
@@ -936,9 +940,9 @@ const ui={menu:false,panelMin:false};
 function dset(){const d=$("#dset");if(!d||document.activeElement?.id==="alias")return;d.innerHTML=`<div class="stats"><div><b>${total()}</b><span>punti su ${MAX}</span></div><div><b>${done()}/${S.length}</b><span>aiutati</span></div><div><b class="rk">${rank(total())}</b><span>grado</span></div></div>
  <label class="sw"><input type="checkbox" id="timed" ${saved.timed?"checked":""}> <span>Ritmo da negozio: ${TLIM} secondi per rispondere</span></label>
  <label class="sw"><input type="checkbox" id="sound" ${saved.sound!==false?"checked":""}> <span>Suoni</span></label>`}
-function menu(o){ui.menu=o;document.body.classList.toggle("menu-open",o);const d=$("#drawer");o?d.removeAttribute("inert"):d.setAttribute("inert","");$("#menuBtn").setAttribute("aria-expanded",o);if(o){dset();d.querySelector("nav button")?.focus()}}
+function menu(o){ui.menu=o;document.body.classList.toggle("menu-open",o);const d=$("#drawer");o?d.removeAttribute("inert"):d.setAttribute("inert","");$("#menuBtn").setAttribute("aria-expanded",o);if(o){pauseTimer();dset();d.querySelector("nav button")?.focus()}else resumeTimer()}
 function setNav(v){document.querySelectorAll(".drawer nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"true":"false"))}
-function go(v){stopTimer();menu(false);const tb=st.table||(st.id?tableOf(S.find(x=>x.id===st.id)?.prod||""):null);st={view:v,table:v==="home"?tb:null};render();scrollTo({top:0})}
+function go(v){menu(false);stopTimer();const tb=st.table||(st.id?tableOf(S.find(x=>x.id===st.id)?.prod||""):null);st={view:v,table:v==="home"?tb:null};if(st.table)ui.at=st.table;render();scrollTo({top:0})}
 const chips=(isDone,cur)=>`<ol class="apple" aria-label="Fasi APPLE">${FASI.map((f,i)=>`<li class="${isDone(i)?"d":""} ${i===cur?"c":""}" title="${f.n}">${f.k}</li>`).join("")}</ol>`;
 const hud=(back,ch,t,pts)=>`<div class="hud"><button class="pill" id="${back}" aria-label="Esci dalla partita">←</button><div class="pill">${ch}</div><div class="pill" title="Fiducia del cliente"><span class="lbl">Fiducia</span><span class="trust"><i style="width:${t}%"></i></span></div><div class="pill" style="margin-left:auto"><span class="coin">P</span><span id="pts">${pts}</span></div></div>`;
 const bubble=(who,txt,me)=>`<div class="say ${me?"me":""}" aria-live="polite"><small>${st.id&&shot(st.id,"1")&&!me?`<i class="av" style="background-image:url('${shot(st.id,"1")}')" aria-hidden="true"></i>`:""}${esc(who)}</small><span class="${isAct(txt)?"act":""}" data-tw="${esc(txt)}">${esc(txt)}</span></div>`;
@@ -984,9 +988,12 @@ function vHome(){
 /* ---------- Partita ---------- */
 let tmr=null;
 function stopTimer(){clearInterval(tmr);tmr=null}
-function startTimer(){
- stopTimer();if(!saved.timed||st.view!=="play"||st.pick!=null)return;
- st.t0=Date.now();
+/* il tempo si ferma con il menu o la scelta del personaggio aperti e quando il gioco è in secondo piano */
+function pauseTimer(){if(!tmr)return;stopTimer();st.used=Date.now()-st.t0}
+function resumeTimer(){if(!tmr&&!ui.menu&&!ui.pick&&!document.hidden)startTimer(st.used)}
+function startTimer(used=0){
+ stopTimer();st.used=used;if(!saved.timed||st.view!=="play"||st.pick!=null||ui.menu||ui.pick||document.hidden)return;
+ st.t0=Date.now()-used;
  tmr=setInterval(()=>{const left=TLIM-(Date.now()-st.t0)/1000,b=$("#tbar");if(b){b.style.width=Math.max(0,left/TLIM*100)+"%";b.parentElement.classList.toggle("hot",left<8)}if(left<=0){stopTimer();choose(-1)}},200);
 }
 /* ---------- Dialoghi a rami ---------- */
@@ -996,9 +1003,9 @@ const nodeOf=(s,id)=>s.nodes[id];
 const optOf=(k,i)=>{if(i>=0)return k.o[i];const w=k.o.reduce((a,b)=>b.p<a.p?b:a);return{...TO,n:w.n,x:w.x}};
 const leaves=o=>o.x==="via"||st.trust<=0;
 const nodeCount=s=>Object.keys(s.nodes).length;
-const seenOf=id=>(saved.seen&&saved.seen[id])||[];
-function markSeen(id,node){saved.seen=saved.seen||{};const a=saved.seen[id]||(saved.seen[id]=[]);if(!a.includes(node)){a.push(node);persist()}}
-function enterNode(node){st.node=node;st.step=sc().nodes[node].f;st.ord=shuffle([0,1,2]);st.pick=null;markSeen(st.id,node)}
+const seenOf=id=>{const s=S.find(x=>x.id===id),a=saved.seen&&saved.seen[id];return Array.isArray(a)?a.filter(n=>s.nodes[n]):[]};
+function markSeen(id,node){saved.seen=saved.seen||{};const a=Array.isArray(saved.seen[id])?saved.seen[id]:(saved.seen[id]=[]);if(!a.includes(node)){a.push(node);persist()}}
+function enterNode(node){st.node=node;st.step=sc().nodes[node].f;st.ord=shuffle([0,1,2]);st.pick=null;st.at=Date.now();markSeen(st.id,node)}
 function startSc(id){try{preloadSc(id)}catch(e){}ui.lastImg=null;st={view:"play",id,node:"a",step:0,pts:0,trust:50,path:[],ord:[0,1,2],pick:null,combo:0};enterNode("a");render();scrollTo({top:0});startTimer()}
 function logHtml(s){
  let h="";for(const e of st.path){const k=nodeOf(s,e.n),o=optOf(k,e.i);h+=`<p class="t">${FASI[k.f].k} · ${FASI[k.f].n}${k.e?` · <span class="evt-t">${esc(k.e)}</span>`:""}</p><p><b>${esc(s.nome)}:</b> ${esc(k.c)}</p><p><b>Tu:</b> ${esc(o.t)}</p><p><b>${esc(s.nome)}:</b> ${esc(o.r)}</p>`}
@@ -1052,7 +1059,7 @@ function combo(n){
   bu.innerHTML=Array.from({length:22},(_,i)=>{const a=i/22*6.283,d=90+(i%4)*40;return`<i style="background:${C[i%6]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d*.7-30}px;--r:${(i*83)%360}deg;animation-delay:${(i%3)*.04}s"></i>`}).join("");sc_.append(bu)}
  setTimeout(()=>sfx.pop(),120);
 }
-function choose(i){stopTimer();if(st.pick!=null)return;const k=nodeOf(sc(),st.node);const p=optOf(k,i).p;st.pick=i;st.pts+=p;st.trust=Math.max(0,Math.min(100,st.trust+({3:14,1:0,0:-12,"-1":-22})[p]));st.combo=p>=3?(st.combo||0)+1:0;render();fx(p);p>=3?sfx.good():p>=1?sfx.meh():sfx.bad();if(st.combo>=3)combo(st.combo);const pb=$(".pbody");if(pb){const fb=$(".fb");fb&&fb.scrollIntoView({block:"nearest"})}else $("#scene")?.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"})}
+function choose(i){stopTimer();if(st.view!=="play"||st.pick!=null)return;const k=nodeOf(sc(),st.node);const p=optOf(k,i).p;st.pick=i;st.at=Date.now();st.pts+=p;st.trust=Math.max(0,Math.min(100,st.trust+({3:14,1:0,0:-12,"-1":-22})[p]));st.combo=p>=3?(st.combo||0)+1:0;render();fx(p);p>=3?sfx.good():p>=1?sfx.meh():sfx.bad();if(st.combo>=3)combo(st.combo);const pb=$(".pbody");if(pb){const fb=$(".fb");fb&&fb.scrollIntoView({block:"nearest"})}else $("#scene")?.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"})}
 function next(){
  if(st.pick==null)return;
  const s=sc(),k=nodeOf(s,st.node),o=optOf(k,st.pick);
@@ -1065,12 +1072,12 @@ function finish(){
  const s=sc(),pts=st.pts,prev=saved.best[s.id];
  if(prev==null||pts>prev){saved.best[s.id]=pts;persist();pushScore()}
  st.newPol=false;if(outcome(s,pts)[2]>=2&&!saved.album[s.id]){saved.album[s.id]=1;st.newPol=true;persist()}
- st.view="end";render();scrollTo({top:0});if(pts>=13&&st.out!=="via")setTimeout(sfx.applause,350);
+ st.view="end";render();scrollTo({top:0});if(outcome(s,pts)[2]>=2)setTimeout(sfx.applause,350);
 }
 function outcome(s,p){
  const lie=st.path.some(e=>optOf(nodeOf(s,e.n),e.i).p<0);
  switch(st.out){
-  case"via":return["Se n'è andato","n",-1,`${s.nome} ha lasciato il negozio a metà conversazione. Rileggi il dialogo: c'è un momento preciso in cui l'hai perso.`];
+  case"via":return["Vendita persa","n",-1,`${s.nome} ha lasciato il negozio a metà conversazione. Rileggi il dialogo: c'è un momento preciso in cui hai perso la sua fiducia.`];
   case"si":return lie?["Venduto, ma…","m",0,`${s.nome} ha preso AppleCare+, ma durante il dialogo hai detto qualcosa di sbagliato su cosa copre o su come funziona. Quando lo scoprirà tornerà in negozio, e non per ringraziare.`]:p>=13?["Venduto!","y",2,`${s.nome} esce con il dispositivo protetto, la sensazione di aver ricevuto un buon consiglio e un motivo per tornare.`]:["Venduto","y",1,`${s.nome} ha preso AppleCare+, ma qualche passaggio si poteva fare meglio. Guarda la pagella.`];
   case"poi":return["Ci pensa su","m",0,`${s.nome} esce senza AppleCare+ ma con le informazioni giuste: ha 60 giorni per tornare a prenderla.`];
   case"no":return["Niente da fare","n",-1,`${s.nome} esce senza AppleCare+. La pagella ti dice dove hai perso la conversazione.`];
@@ -1085,7 +1092,7 @@ function vEnd(){
  const eimg=shot(s.id,moodKey(out[2]));
  const seen=seenOf(s.id).length,tot=nodeCount(s);
  return`${eimg?`<section class="stage endst"><img class="bg" src="${eimg}" alt="" width="1280" height="720"></section>`:""}<section class="endh ${eimg?"glass over":""} ${eimg&&win?"win":""}">${conf}${eimg&&win&&shot(s.id,"2")?`<figure class="polaroid"><div class="flash" aria-hidden="true"></div><div class="pimg"><img src="${shot(s.id,"2")}" alt="Foto ricordo: ${esc(s.nome)} con il nuovo ${esc(s.prod)}" width="1280" height="720"></div><figcaption>${esc(s.nome)} · cliente felice<small>${new Date().toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"})} · ${esc(s.prod)} con AppleCare+</small></figcaption></figure>`:""}${eimg?"":char(s.av,out[2])}<div><span class="stamp ${out[1]}">${out[0]}</span><div class="bigstars" aria-label="${n} stelle su 3">${"★".repeat(n)}<i>${"★".repeat(3-n)}</i></div>
-  <p style="margin:0 0 6px;font-size:18px">${esc(out[3])}</p><p style="margin:0 0 16px;opacity:.9">${p}/15 punti · record su ${esc(s.nome)}: ${saved.best[s.id]}/15</p>${st.newPol?`<button class="newpol" data-v="album">📸 Nuova polaroid nell'album · ${Object.keys(saved.album).length}/${S.length}</button>`:""}
+  <p style="margin:0 0 6px;font-size:18px">${esc(out[3])}</p><p style="margin:0 0 16px;opacity:.9">${p}/15 punti · record su ${esc(s.nome)}: ${saved.best[s.id]}/15</p>${st.newPol?`<button class="newpol" data-v="album">📸 Nuova polaroid nell'album · ${albumN()}/${S.length}</button>`:""}
   <div class="row"><button class="acc" id="again">Riprova con ${esc(s.nome)}</button><button class="ghost" id="nextSc">Prossimo cliente →</button></div></div></section>
  <div class="cols"><div class="box"><h3 style="margin-bottom:12px">Pagella APPLE</h3>
   <div class="bars">${FASI.map((f,i)=>`<div><span><b>${f.k}</b> ${f.n}</span><s style="width:${Math.max(3,sc0[i]/3*100)}%;${sc0[i]<3?"background:var(--warn)":""}" aria-hidden="true"></s><span>${per[i]==null?"—":per[i]+"/3"}</span></div>`).join("")}</div>
@@ -1103,7 +1110,7 @@ function typewrite(){
 
 /* ---------- Prontuario ---------- */
 function vAlbum(){
- const n=Object.keys(saved.album).length,tot=S.length;
+ const n=albumN(),tot=S.length;
  const ord={base:0,medio:1,esperto:2};
  const cards=S.map((s,i)=>{const ok=saved.album[s.id],im=shot(s.id,"2"),rot=((i*37)%9)-4;
   return ok&&im?`<figure class="apol" style="--rot:${rot}deg"><div class="pimg"><img src="${im}" alt="${esc(s.nome)} con il nuovo ${esc(s.prod)}" loading="lazy" width="1280" height="720"></div><figcaption>${esc(s.nome)}<small>${esc(s.prod)}</small></figcaption></figure>`
@@ -1150,7 +1157,7 @@ function vKb(){
  <div class="cols" style="margin-top:22px">
   <div class="box"><h3>Regole che evitano reclami</h3><ul>
    <li>Si acquista <b>entro 60 giorni</b> dall'acquisto del dispositivo nuovo, e non copre danni già avvenuti.</li>
-   <li><b>Recesso</b>: unica soluzione, rimborso completo entro 30 giorni; polizza annuale per Mac, rimborso completo entro 30 giorni dall'acquisto o dal rinnovo; mensile (iPhone, iPad, Apple Watch, AirPods), rimborso dell'ultima rata entro 14 giorni dal pagamento. Dopo, rimborso proporzionale secondo condizioni.</li>
+   <li><b>Recesso</b>: unica soluzione, rimborso completo entro 30 giorni; polizza annuale per Mac, rimborso completo entro 30 giorni dall'acquisto o dal rinnovo; mensile (iPhone, iPad, Apple Watch), rimborso dell'ultima rata entro 14 giorni dal pagamento. Dopo, rimborso proporzionale secondo condizioni.</li>
    <li>La <b>garanzia legale di 2 anni</b> resta sempre: copre i difetti di conformità. AppleCare+ aggiunge danni accidentali, batteria e assistenza. Mai sminuire la garanzia legale.</li>
    <li>Mai dire "gratis", "copre tutto" o cifre di riparazione a memoria: mostra il listino ufficiale.</li>
    <li>In Italia AppleCare+ è una <b>polizza assicurativa</b> (assicuratore AIG Europe S.A.): chiamala polizza o copertura, mai "garanzia estesa". I <b>documenti della polizza</b> (documenti informativi e condizioni) arrivano al cliente <b>via email</b>: diglielo e invitalo a leggerli con calma.</li>
@@ -1170,7 +1177,7 @@ function pushScore(){}
 
 
 /* ---------- Simulazione libera ---------- */
-const FATTI=`AppleCare+ Italia, listino Apple dicembre 2026. Standard (unica soluzione 24 mesi / mensile): iPhone Duo €359 / €17,99; iPhone 18 Pro e 18 Pro Max €249 / €12,99; iPhone Air €249 / €12,99; iPhone 17 €189 / €9,99; iPhone 17e €159 / €7,99. Con furto e smarrimento: Duo €429 / €20,99; 18 Pro, 18 Pro Max e Air €319 / €15,99; iPhone 17 €249 / €12,99; 17e €219 / €10,99. Apple Watch Series €89 / €4,49 (franchigia €65), Ultra €109 / €5,49 (franchigia €75). iPad (A16) €99 / €4,99. AirPods Pro 3 €39 (franchigia €29). MacBook Air 13" M5 €269 o €89,99 l'anno; MacBook Pro 16" M5 Pro/Max €509 o €169,99 l'anno; iPad mini €99 / €4,99; iPad Pro 13" M5 €209 / €10,49 (franchigie iPad €29 solo schermo, €99 altri danni; copre anche Apple Pencil e tastiera Apple usate con iPad); Apple Watch SE €59 / €2,99. AirPods Pro 3 solo unica soluzione, smarrimento non coperto. MacBook Pro 14" M5 Pro €419 o €139,99 l'anno, franchigie Mac €99 schermo o scocca, €259 altri danni. Franchigie iPhone: €29 solo display, €29 solo vetro posteriore, €99 altri danni (anche display interno del Duo), €129 furto/smarrimento (max 2 ogni 12 mesi, Dov'è deve essere attivo). Danni accidentali illimitati. Batteria sostituita sotto l'80% di capacità. Assistenza prioritaria. Sostituzione express (con express per danno solo display/vetro si paga €99). Non copre danni estetici, usura, riparazioni non autorizzate; la versione standard non copre furto. Si aggiunge entro 60 giorni dall'acquisto del dispositivo. Recesso: 30 giorni rimborso pieno per l'unica soluzione, 14 giorni per la mensile/annuale, poi rimborso proporzionale. Riparazioni senza copertura iPhone 18 Pro: schermo €405, altri danni €999. La garanzia legale di 2 anni resta e copre i difetti di conformità, non i danni accidentali.`;
+const FATTI=`AppleCare+ Italia, listino Apple dicembre 2026. Standard (unica soluzione 24 mesi / mensile): iPhone Duo €359 / €17,99; iPhone 18 Pro e 18 Pro Max €249 / €12,99; iPhone Air €249 / €12,99; iPhone 17 €189 / €9,99; iPhone 17e €159 / €7,99. Con furto e smarrimento: Duo €429 / €20,99; 18 Pro, 18 Pro Max e Air €319 / €15,99; iPhone 17 €249 / €12,99; 17e €219 / €10,99. Apple Watch Series €89 / €4,49 (franchigia €65), Ultra €109 / €5,49 (franchigia €75). iPad (A16) €99 / €4,99; iPad Air 11" €109 / €5,49; iPad Air 13" €129 / €6,49. AirPods Pro 3 €39 (franchigia €29). MacBook Air 13" M5 €269 o €89,99 l'anno; MacBook Pro 16" M5 Pro/Max €509 o €169,99 l'anno; iPad mini €99 / €4,99; iPad Pro 13" M5 €209 / €10,49 (franchigie iPad €29 solo schermo, €99 altri danni; copre anche Apple Pencil e tastiera Apple usate con iPad); Apple Watch SE €59 / €2,99. AirPods Pro 3 solo unica soluzione, smarrimento non coperto. MacBook Pro 14" M5 Pro €419 o €139,99 l'anno, franchigie Mac €99 schermo o scocca, €259 altri danni. Franchigie iPhone: €29 solo display, €29 solo vetro posteriore, €99 altri danni (anche display interno del Duo), €129 furto/smarrimento (max 2 ogni 12 mesi, Dov'è deve essere attivo). Danni accidentali illimitati. Batteria sostituita sotto l'80% di capacità. Assistenza prioritaria. Sostituzione express (con express per danno solo display/vetro si paga €99). Non copre danni estetici, usura, riparazioni non autorizzate; la versione standard non copre furto. Si aggiunge entro 60 giorni dall'acquisto del dispositivo. Recesso: 30 giorni rimborso pieno per l'unica soluzione, 14 giorni per la mensile, 30 giorni (da acquisto o rinnovo) per l'annuale dei Mac, poi rimborso proporzionale. Riparazioni senza copertura iPhone 18 Pro: schermo €405, altri danni €999. La garanzia legale di 2 anni resta e copre i difetti di conformità, non i danni accidentali.`;
 const RND={
  nomi:["Chiara","Paolo","Valentina","Matteo","Francesca","Giorgio","Alessia","Roberto","Noemi","Stefano","Ilaria","Federico"],
  lavori:["infermiera su turni","agente immobiliare","studente di ingegneria","chef","personal trainer","avvocato","fotografa di matrimoni","tecnico caldaie","insegnante","rider in bici","commercialista","influencer di viaggi"],
@@ -1229,7 +1236,7 @@ async function sendFree(text){
   let e=String(r.esito||"in_corso");if(last&&e==="in_corso")e=f.pts>=turns*2?"acquista":"rifiuta";
   if(e!=="in_corso"){f.over=e==="acquista"?`${s.nome} ha attivato AppleCare+`:`${s.nome} se ne va senza AppleCare+`;f.final=String(r.sintesi||"");f.pag=r.pagella&&typeof r.pagella==="object"?r.pagella:null}
  }catch(e){f.msgs.pop();f.err=e&&e.code==="rate_limited"?"Troppe richieste in poco tempo: aspetta un minuto e riprova.":"Non sono riuscito a ottenere la risposta del cliente. Riprova.";f.retry=text}
- f.busy=false;render();
+ f.busy=false;if(st.free!==f)return;render();
  if(f.retry&&$("#fmsg")){$("#fmsg").value=f.retry;f.retry=null}
 }
 
@@ -1263,7 +1270,7 @@ function drawFree(){if(!st.free.busy)typewrite();const t=$("#fmsg");if(t&&!st.fr
 
 /* ---------- suoni ---------- */
 const SND={ctx:null,nb:null};
-function ac(){if(saved.sound===false)return null;if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(SND.ctx.state==="suspended")SND.ctx.resume();return SND.ctx}
+function ac(){if(saved.sound===false)return null;if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(SND.ctx.state!=="running")SND.ctx.resume()?.catch?.(()=>{});return SND.ctx}
 function nbuf(c){if(!SND.nb){const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;SND.nb=b}return SND.nb}
 function burst(c,t,f,q,dur,g){const s=c.createBufferSource();s.buffer=nbuf(c);const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=f;bp.Q.value=q;const v=c.createGain();v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bp).connect(v).connect(c.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
 function tone(c,t,f1,f2,dur,g,type="sine"){const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);const v=c.createGain();v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(c.destination);o.start(t);o.stop(t+dur+.02)}
@@ -1279,7 +1286,7 @@ document.addEventListener("pointerdown",e=>{const b=e.target.closest("button,.ho
 
 /* ---------- apertura: i mattoncini formano il logo ---------- */
 function opening(){
- if(RM||sessionStorage.getItem("oa.op"))return;sessionStorage.setItem("oa.op","1");
+ if(RM)return;try{if(sessionStorage.getItem("oa.op"))return;sessionStorage.setItem("oa.op","1")}catch(e){}
  const T=[0,1,2,5,6,10,11,12,21,22,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,89,90,91,92,93,94,95,96,97,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,117,118,119,120,122,123,124,125,127,128,129,130,131,132,133,134,135,136,137,138,139],C=28,R=5;
  const el=document.createElement("div");el.className="opening";el.setAttribute("role","presentation");
  el.innerHTML=`<div class="obox" style="--img:url('${LOGOSIGN}')">${T.map(n=>{const r=Math.floor(n/C),c=n%C,d=(R-1-r)*.16+c*.035+Math.random()*.12;return`<i style="left:${c/C*100}%;top:${r/R*100}%;background-position:${c/(C-1)*100}% ${r/(R-1)*100}%;--d:${d.toFixed(2)}s;--rz:${(Math.random()*40-20).toFixed(0)}deg"></i>`}).join("")}</div><p class="osub">Allenamento AppleCare+ per il team</p><p class="otap">Tocca per entrare</p>`;
@@ -1304,9 +1311,16 @@ function pickHtml(){
  if(!window.ME||!(ui.pick||!saved.meOk))return"";
  return`<div class="pickov"><div class="pick glass" role="dialog" aria-modal="true" aria-labelledby="pickT"><h2 id="pickT">Scegli il tuo personaggio</h2><p>In negozio ci sei tu: con quale venditore entri?</p><div class="pickgrid">${[0,1,2,3,4,5,6].map(k=>`<button data-mechar="${k}" aria-pressed="${!!saved.meOk&&MEK()===k}" aria-label="Personaggio ${k+1}"><img src="${ME.img["p"+k]}" alt=""></button>`).join("")}</div>${saved.meOk?`<button class="soft" data-mechar="${MEK()}">Tieni quello attuale</button>`:""}</div></div>`;
 }
+function closePick(){
+ ui.pick=false;if(st.view!=="play"){render();return}
+ document.querySelector("#view .pickov")?.remove();document.querySelectorAll("#scene img.fg").forEach(e=>e.remove());addMeFg();resumeTimer();
+}
+let popT=[];
+function popStop(){popT.forEach(clearTimeout);popT=[];ui.popping=false}
 function pickTable(k){
+ const fast=ui.popping;popStop();
  if(st.table===k){st.table=null;ui.zout=k;render();return}
- if(!window.ME||RM||ui.popping){ui.at=k;st.table=k;render();return}
+ if(!window.ME||RM||fast){ui.at=k;st.table=k;render();return}
  ui.popping=true;document.getElementById("tpanel")?.remove();
  const fr=document.querySelector(".stage .frame");
  fr?.classList.remove("zin");fr?.querySelector(".mep")?.remove();
@@ -1318,8 +1332,8 @@ function pickTable(k){
  const C=["#e3342f","#f6c90e","#2f6fd6","#3fae5a","#f08a24","#fff"];
  burst.innerHTML=C.concat(C).map((c,i)=>{const a=i/12*6.283,d=40+(i%3)*18;return`<i style="background:${c};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-20}px;--r:${(i*67)%360}deg"></i>`}).join("");
  fr?.append(pic,burst);sfx.pop();
- setTimeout(()=>{if(fr){fr.style.setProperty("--zx",pos[0]);fr.style.setProperty("--zy",pos[1]-pos[2]*.2);fr.classList.add("zin","zanim")}},420);
- setTimeout(()=>{ui.popping=false;ui.at=k;st.table=k;render()},1050);
+ popT=[setTimeout(()=>{if(fr){fr.style.setProperty("--zx",pos[0]);fr.style.setProperty("--zy",pos[1]-pos[2]*.2);fr.classList.add("zin","zanim")}},420),
+ setTimeout(()=>{popStop();if(st.view!=="home")return;ui.at=k;st.table=k;render()},1050)];
 }
 function zoomState(){
  const fr=document.querySelector(".stage .frame");if(!fr||!window.ME)return;
@@ -1363,6 +1377,7 @@ function render(){
 }
 function preloadSc(id){Object.entries(IMG).forEach(([k,u])=>{if(k===id||k.startsWith(id+"_")||k.startsWith(id)){(Array.isArray(u)?u:Object.values(u||{})).flat().forEach(x=>{if(typeof x==="string"&&x.startsWith("img/")){const i=new Image();i.decoding="async";i.src=x}})}})}
 function renderNow(){
+ popStop();
  setNav(st.view==="play"||st.view==="end"?"home":st.view);
  const v=$("#view");
  const use3d=st.view==="home"&&window.OA_3D_READY&&window.OA_3D;
@@ -1374,22 +1389,24 @@ function renderNow(){
  if(ui.menu)dset();
  const ro=$(".sheet .roster");if(ro)ro.scrollLeft=0;
  ui.lastT=st.view==="home"?st.table:null;
- addBlink();addMeFg();zoomState();const aN=document.getElementById("albN");if(aN)aN.textContent=Object.keys(saved.album).length+"/"+S.length;
+ addBlink();addMeFg();zoomState();const aN=document.getElementById("albN");if(aN)aN.textContent=albumN()+"/"+S.length;
 }
+const TAP=350; /* un doppio tocco non deve rispondere anche alla domanda dopo */
 document.addEventListener("click",e=>{
  const t=e.target.closest("button");if(!t)return;
  if(t.dataset.v){go(t.dataset.v);return}
  if(t.dataset.me!=null){saved.me=+t.dataset.me;persist();render();return}
- if(t.dataset.pickopen){menu(false);ui.pick=true;if(st.view!=="home"){st={view:"home",table:st.table||null}}render();return}
- if(t.dataset.mechar!=null){saved.me=+t.dataset.mechar;saved.meOk=1;persist();ui.pick=false;render();return}
+ if(t.dataset.pickopen){ui.pick=true;menu(false);if(st.view==="play"||st.free){$("#view").insertAdjacentHTML("beforeend",pickHtml());return}if(st.view!=="home"){st={view:"home",table:st.table||null}}render();return}
+ if(t.dataset.mechar!=null){saved.me=+t.dataset.mechar;saved.meOk=1;persist();closePick();return}
  if(t.dataset.table){pickTable(t.dataset.table);return}
  if(t.id==="menuBtn"||t.id==="openMenu2"){menu(!ui.menu);return}
  if(t.id==="menuX"){menu(false);$("#menuBtn").focus();return}
  if(t.id==="introX"){saved.introOff=true;persist();render();return}
  if(t.id==="introOpen"){saved.introOff=false;persist();render();return}
- if(t.id==="panelT"){ui.panelMin=!ui.panelMin;render();$("#panelT")?.focus();return}
+ if(t.id==="panelT"){const m=ui.panelMin=!ui.panelMin;$("#panel")?.classList.toggle("min",m);t.textContent=m?"▴":"▾";t.setAttribute("aria-expanded",!m);t.setAttribute("aria-label",m?"Mostra il dialogo":"Abbassa il dialogo per guardare la scena");return}
  if(t.dataset.sc){startSc(t.dataset.sc);return}
  if(t.dataset.free){startFree(t.dataset.free);return}
+ if((t.dataset.o!=null||t.id==="next")&&Date.now()-st.at<TAP)return;
  if(t.dataset.o!=null){choose(+t.dataset.o);return}
  if(t.id==="next")next();
  if(t.id==="back")go("home");
@@ -1398,16 +1415,16 @@ document.addEventListener("click",e=>{
  if(t.id==="freeBack"){st={view:"free"};render()}
  if(t.id==="freeAgain")startFree(st.free.p.id==="rnd"?"rnd":st.free.p.id);
 });
-document.addEventListener("change",e=>{if(e.target.id==="timed"){saved.timed=e.target.checked;persist()}if(e.target.id==="sound"){saved.sound=e.target.checked;persist();if(saved.sound)sfx.click()}});
+document.addEventListener("change",e=>{if(e.target.id==="timed"){saved.timed=e.target.checked;persist();if(st.view==="play"&&st.pick==null){stopTimer();st.used=0;const tb=$("#tbar");if(tb){tb.style.width="100%";tb.parentElement.hidden=!saved.timed}else if(saved.timed)$(".deck")?.insertAdjacentHTML("afterbegin",`<div class="timer"><i id="tbar" style="width:100%"></i></div>`);resumeTimer()}}if(e.target.id==="sound"){saved.sound=e.target.checked;persist();if(saved.sound)sfx.click()}});
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="fform")sendFree($("#fmsg").value)});
-let at;
+document.addEventListener("visibilitychange",()=>document.hidden?pauseTimer():resumeTimer());
 document.getElementById("scrim").addEventListener("click",()=>menu(false));
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"){if(ui.menu){menu(false);$("#menuBtn").focus();return}if(st.view==="home"&&st.table){st.table=null;render();return}}
+ if(e.key==="Escape"){if(ui.menu){menu(false);$("#menuBtn").focus();return}if(ui.pick&&saved.meOk){closePick();return}if(st.view==="home"&&st.table&&!ui.pick){pickTable(st.table);return}}
  if(e.target.id==="fmsg"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendFree(e.target.value);return}
- if(st.view!=="play"||/INPUT|TEXTAREA/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(st.view!=="play"||ui.menu||ui.pick||e.repeat||/INPUT|TEXTAREA/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
  if(st.pick==null&&/^[123]$/.test(e.key)){const b=document.querySelectorAll(".opt")[+e.key-1];b&&b.click()}
- else if(st.pick!=null&&e.key==="Enter"&&e.target.tagName!=="BUTTON"){e.preventDefault();next()}
+ else if(st.pick!=null&&e.key==="Enter"&&!e.target.closest?.("button,summary,a")){e.preventDefault();next()}
 });
 
 /* hot reload */
