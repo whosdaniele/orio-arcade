@@ -1,4 +1,4 @@
-const V="oa-v28";
+const V="oa-v29";
 const CORE=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 // in cache solo risposte buone: una pagina di errore non deve sostituire il gioco
 const keep=(e,r)=>{if(r.status===200||r.type==="opaque"){const c=r.clone();e.waitUntil(caches.open(V).then(x=>x.put(e.request,c)).catch(()=>{}))}return r};
